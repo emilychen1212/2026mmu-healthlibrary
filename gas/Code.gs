@@ -18,7 +18,8 @@ const SHEET_ID = '';
 
 // 必須與前端 game.html 的 CONFIG 一致
 const HOME_COUNT = 7;
-const BOOTH_COUNT = 5;
+const BOOTH_COUNT = 3;
+const BOOTH_COUNTS_OK = [3, 5];   // 現場模式接受的題數（12/2 由 5 題改 3 題，舊頁面仍可送出）
 const PASS_RATE = 0.8;
 
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 排除 0 O 1 I L
@@ -81,7 +82,7 @@ function submit_(r) {
   const sid = clean_(r.sid, 40).toUpperCase();
   if (!rid) throw new Error('MISSING_RID');
   if (!sid) throw new Error('MISSING_SID');
-  if (total !== (mode === 'home' ? HOME_COUNT : BOOTH_COUNT)) throw new Error('BAD_TOTAL');
+  if (mode === 'home' ? total !== HOME_COUNT : BOOTH_COUNTS_OK.indexOf(total) < 0) throw new Error('BAD_TOTAL');
   if (score < 0 || score > total) throw new Error('BAD_SCORE');
 
   const p = {

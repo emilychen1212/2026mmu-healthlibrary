@@ -151,6 +151,14 @@
   .errbox .btn{background:var(--ng);color:#fff;box-shadow:0 4px 0 #9b2c2a}
   .sendnote{font-size:12.5px;color:var(--muted);text-align:center;margin-top:-4px;margin-bottom:12px}
 
+  /* ---------- booth QR ---------- */
+  .qrcard{background:#fff;border-radius:var(--r);padding:18px 18px 16px;text-align:center;margin-bottom:14px;box-shadow:0 0 0 3px var(--orange) inset,0 8px 22px rgba(11,74,120,.12);animation:popUp .5s var(--spring) .35s both}
+  .qrhead{display:inline-block;background:var(--orange);color:var(--navy);font-weight:900;font-size:16px;padding:6px 16px;border-radius:999px;box-shadow:0 4px 0 var(--orange-ink);margin-bottom:12px;animation:nudge 2.4s ease-in-out 1s infinite}
+  .qr{display:block;width:200px;height:200px;margin:0 auto 10px;border-radius:12px;image-rendering:pixelated}
+  .qrtext{font-size:15px;line-height:1.6;color:var(--text)}
+  .qrtext b{color:var(--navy)}
+  .qrurl{font-size:11.5px;color:var(--muted);margin-top:6px;word-break:break-all}
+
   /* ---------- redeem ---------- */
   .rres{margin-top:14px;padding:16px;border-radius:14px;font-size:14px;animation:slideIn .3s ease-out both}
   .rres.ok{background:var(--ok-soft);color:#1d6b49;text-align:center}
@@ -200,7 +208,8 @@
   @media (prefers-reduced-motion: reduce){
     .bgtile{animation:none!important}
     .screen,.shake,.qcard,.book,.book.bounce,.book.pulse,.book.reveal,.book.shake,.okpop,.tip,.rlist span,.medal,.stamp,.rres,.rres.warn,.errbox,.stat,.pnum .flip,.score.wobble{animation:fadeIn .2s ease backwards!important;animation-delay:0s!important}
-    .golink:not(.visited),.btn.glow:not(:disabled),.btn.nudge,.timer.bump,.steps li.hot{animation:none!important}
+    .golink:not(.visited),.btn.glow:not(:disabled),.btn.nudge,.timer.bump,.steps li.hot,.qrhead{animation:none!important}
+    .qrcard{animation:fadeIn .2s ease backwards!important}
     .bar i{transition:width .2s ease}
     .btn,.book{transition:background .2s,border-color .2s,opacity .2s}
     .btn:active:not(:disabled),.book:active:not(:disabled){transform:none}
@@ -224,7 +233,7 @@
 const CONFIG = {
   GAS_URL: "https://script.google.com/macros/s/AKfycbwU-Zom5UvJfoxFC7QzMoTH8jNWovjr6pI6GOd7T5ZNjajDlgUjtDH0AHzVMUJUL0yH4w/exec", // GAS Web App 網址（.../exec）；空白 = 本機測試模式（資料存在這個瀏覽器的 localStorage）
   HOME_COUNT: 7,          // 在家模式每局題數
-  BOOTH_COUNT: 5,         // 現場模式每局題數
+  BOOTH_COUNT: 3,         // 現場模式每局題數（後端 gas/Code.gs 的 BOOTH_COUNTS_OK 要包含此數）
   BOOTH_SECONDS: 60,      // 現場模式限時（秒）
   PASS_RATE: 0.8,         // 通過門檻（需答對 Math.ceil(題數 × 0.8) 題，7 題需答對 6 題）
   OPTION_COUNT: 3,        // 每題顯示幾本書（正確答案＋隨機其他書）
@@ -609,7 +618,7 @@ function finish(){
   const correct = results.filter(Boolean).length;
   const base = {rid:S.rid, score:correct, total:n, qids:S.qs.map(q => q.id).join(","), visited:Object.keys(S.visited).length};
   if (MODE === "booth"){
-    const rec = {...base, mode:"booth", name:S.player.name, dept:S.player.dept, sid:S.player.sid, school:S.player.school};
+    const rec = {...base, mode:"booth", name:S.player.name, dept:S.player.dept, sid:S.player.sid, email:S.player.email, school:S.player.school};
     Outbox.add(rec);
     boothResult(rec, results, S.left <= 0);
     sendQuiet(rec);
@@ -768,13 +777,15 @@ function boothStart(){
   render(`
     <div class="card">
       <h2>現場挑戰</h2>
-      <p class="muted">留下姓名、科系、學號，方便統計參與人數。</p>
+      <p class="muted">留下姓名、科系、學號與 Email，方便統計參與人數。</p>
       <label for="b_name">姓名 <span class="req">*</span></label>
       <input type="text" id="b_name" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_dept').focus()}">
       <label for="b_dept">科系 <span class="req">*</span></label>
       <input type="text" id="b_dept" autocomplete="off" placeholder="例：醫學系" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_sid').focus()}">
       <label for="b_sid">學號 <span class="req">*</span></label>
-      <input type="text" id="b_sid" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter')boothGo()">
+      <input type="text" id="b_sid" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_email').focus()}">
+      <label for="b_email">Email <span class="req">*</span></label>
+      <input type="email" id="b_email" autocomplete="off" inputmode="email" placeholder="name@example.com" onkeydown="if(event.key==='Enter')boothGo()">
       <div class="err" id="b_err"></div>
       <button class="btn glow" onclick="boothGo()">開始計時！</button>
       <button class="btn sec" onclick="boothMenu()">返回</button>
@@ -785,11 +796,14 @@ function boothStart(){
 function boothGo(){
   const name = $("#b_name").value.trim(), dept = $("#b_dept").value.trim();
   const sid = $("#b_sid").value.trim().toUpperCase();
+  const email = $("#b_email").value.trim();
   const fail = msg => { const e = $("#b_err"); e.textContent = msg; restart(e, "shake"); };
   if (!name) return fail("請輸入姓名");
   if (!dept) return fail("請輸入科系");
   if (!sid) return fail("請輸入學號");
-  S.player = {name, dept, sid, school:CONFIG.SCHOOL_DEFAULT};
+  if (!email) return fail("請輸入 Email");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Email 格式不正確");
+  S.player = {name, dept, sid, email, school:CONFIG.SCHOOL_DEFAULT};
   startGame(CONFIG.BOOTH_COUNT);
 }
 
@@ -799,7 +813,13 @@ function boothResult(rec, results, timeUp){
       <h2>${timeUp ? "⏰ 時間到！" : "🎉 挑戰完成！"}</h2>
       <div class="score"><span id="scoreNum">0</span><small> / ${rec.total}</small></div>
       ${resultGrid(results)}
-      <div class="tip" style="text-align:left">📣 工作人員：請發放現場參加小禮物，並提醒同學回家可玩「在家模式」參加抽獎！</div>
+      <div class="tip" style="text-align:left">📣 工作人員：請發放現場參加小禮物，並提醒同學掃描下方 QR code！</div>
+    </div>
+    <div class="qrcard">
+      <div class="qrhead">📸 拍下這個 QR code！</div>
+      <img class="qr" src="images/qr-home.svg" alt="雲端挖寶樂活動網站 QR code" width="200" height="200">
+      <p class="qrtext">回家玩<b>完整版「圖鑑配對碰」</b>，<br>還可以參加學校<b>有獎徵答抽全聯禮券</b> 🎁</p>
+      <p class="qrurl">emilychen1212.github.io/2026mmu-healthlibrary</p>
     </div>
     <div id="sendState"></div>
     <button class="btn glow" onclick="boothStart()">下一位</button>

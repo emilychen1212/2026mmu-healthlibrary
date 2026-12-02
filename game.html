@@ -609,7 +609,7 @@ function finish(){
   const correct = results.filter(Boolean).length;
   const base = {rid:S.rid, score:correct, total:n, qids:S.qs.map(q => q.id).join(","), visited:Object.keys(S.visited).length};
   if (MODE === "booth"){
-    const rec = {...base, mode:"booth", sid:S.player.sid, school:S.player.school};
+    const rec = {...base, mode:"booth", name:S.player.name, dept:S.player.dept, sid:S.player.sid, school:S.player.school};
     Outbox.add(rec);
     boothResult(rec, results, S.left <= 0);
     sendQuiet(rec);
@@ -768,7 +768,11 @@ function boothStart(){
   render(`
     <div class="card">
       <h2>現場挑戰</h2>
-      <p class="muted">只需留學號，方便統計參與人數。</p>
+      <p class="muted">留下姓名、科系、學號，方便統計參與人數。</p>
+      <label for="b_name">姓名 <span class="req">*</span></label>
+      <input type="text" id="b_name" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_dept').focus()}">
+      <label for="b_dept">科系 <span class="req">*</span></label>
+      <input type="text" id="b_dept" autocomplete="off" placeholder="例：醫學系" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_sid').focus()}">
       <label for="b_sid">學號 <span class="req">*</span></label>
       <input type="text" id="b_sid" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter')boothGo()">
       <div class="err" id="b_err"></div>
@@ -776,12 +780,16 @@ function boothStart(){
       <button class="btn sec" onclick="boothMenu()">返回</button>
     </div>
   `);
-  setTimeout(() => { const i = $("#b_sid"); if (i) i.focus(); }, 50);
+  setTimeout(() => { const i = $("#b_name"); if (i) i.focus(); }, 50);
 }
 function boothGo(){
+  const name = $("#b_name").value.trim(), dept = $("#b_dept").value.trim();
   const sid = $("#b_sid").value.trim().toUpperCase();
-  if (!sid){ const e = $("#b_err"); e.textContent = "請輸入學號"; restart(e, "shake"); return; }
-  S.player = {sid, school:CONFIG.SCHOOL_DEFAULT};
+  const fail = msg => { const e = $("#b_err"); e.textContent = msg; restart(e, "shake"); };
+  if (!name) return fail("請輸入姓名");
+  if (!dept) return fail("請輸入科系");
+  if (!sid) return fail("請輸入學號");
+  S.player = {name, dept, sid, school:CONFIG.SCHOOL_DEFAULT};
   startGame(CONFIG.BOOTH_COUNT);
 }
 

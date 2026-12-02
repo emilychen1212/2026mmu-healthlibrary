@@ -234,7 +234,7 @@ const CONFIG = {
   GAS_URL: "https://script.google.com/macros/s/AKfycbwU-Zom5UvJfoxFC7QzMoTH8jNWovjr6pI6GOd7T5ZNjajDlgUjtDH0AHzVMUJUL0yH4w/exec", // GAS Web App 網址（.../exec）；空白 = 本機測試模式（資料存在這個瀏覽器的 localStorage）
   HOME_COUNT: 7,          // 在家模式每局題數
   BOOTH_COUNT: 3,         // 現場模式每局題數（後端 gas/Code.gs 的 BOOTH_COUNTS_OK 要包含此數）
-  BOOTH_SECONDS: 60,      // 現場模式限時（秒）
+  BOOTH_SECONDS: 120,     // 現場模式限時（秒）；120 = 2 分鐘
   PASS_RATE: 0.8,         // 通過門檻（需答對 Math.ceil(題數 × 0.8) 題，7 題需答對 6 題）
   OPTION_COUNT: 3,        // 每題顯示幾本書（正確答案＋隨機其他書）
   SCHOOL_DEFAULT: "馬偕醫學大學",
@@ -256,6 +256,8 @@ const pad2 = n => String(n).padStart(2, "0");
 const fmtTime = d => `${d.getFullYear()}/${pad2(d.getMonth()+1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 const fmtIso = s => { const d = new Date(s); return isNaN(d) ? esc(s) : fmtTime(d); };
 const needToPass = n => Math.ceil(n * CONFIG.PASS_RATE);
+const fmtClock = sec => { sec = Math.max(0, sec); return `${Math.floor(sec / 60)}:${pad2(sec % 60)}`; };          // 120 → 2:00
+const fmtLimit = sec => sec % 60 === 0 ? `${sec / 60} 分鐘` : sec > 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`;  // 120 → 2 分鐘
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 function restart(el, cls){ if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
@@ -513,7 +515,7 @@ function tick(){
   S.left--;
   const t = $("#timer");
   if (t){
-    t.querySelector("b").textContent = Math.max(0, S.left);
+    t.querySelector("b").textContent = fmtClock(S.left);
     if (S.left <= 10){ t.classList.add("low"); restart(t, "bump"); }
   }
   if (S.left <= 0) finish();
@@ -531,7 +533,7 @@ function showQ(){
     <div class="progress">
       <span class="pnum">第 <b class="flip">${S.idx + 1}</b> / ${n} 題</span>
       <div class="bar"><i id="bar" style="width:${S.barPct}%"></i></div>
-      ${booth ? `<span class="timer ${S.left <= 10 ? "low" : ""}" id="timer">⏱ <b>${Math.max(0, S.left)}</b>s</span>` : ""}
+      ${booth ? `<span class="timer ${S.left <= 10 ? "low" : ""}" id="timer">⏱ <b>${fmtClock(S.left)}</b></span>` : ""}
     </div>
     <div class="card qcard">
       <div class="figure"><img src="${esc(q.img || placeholderImg(q))}" alt="題目圖片 FIG ${pad2(q.id)}" onload="this.classList.add('loaded')" onerror="this.onerror=null;this.src=placeholderImg(S.qs[S.idx])"></div>
@@ -767,8 +769,8 @@ function boothMenu(){
   render(`
     <div class="hero orange">
       <span class="dot" style="width:96px;height:96px;right:-22px;top:-22px;background:var(--navy);opacity:.25"></span>
-      <h1>現場 ${CONFIG.BOOTH_SECONDS} 秒挑戰</h1>
-      <p>${CONFIG.BOOTH_COUNT} 張圖・限時 ${CONFIG.BOOTH_SECONDS} 秒・邊玩邊認識 Health Library</p>
+      <h1>現場 ${fmtLimit(CONFIG.BOOTH_SECONDS)}挑戰</h1>
+      <p>${CONFIG.BOOTH_COUNT} 張圖・限時 ${fmtLimit(CONFIG.BOOTH_SECONDS)}・邊玩邊認識 Health Library</p>
     </div>
     <button class="btn glow" onclick="boothStart()">🎮 開始現場挑戰</button>
     <button class="btn navy" onclick="redeemPage()">🎁 兌換碼核銷</button>

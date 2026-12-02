@@ -382,7 +382,10 @@ function netMsg(e){
 /* =========================================================
    狀態與畫面
    ========================================================= */
-const MODE = new URLSearchParams(location.search).get("mode") === "booth" ? "booth" : "home";
+const MODE_PARAM = new URLSearchParams(location.search).get("mode");
+// ?mode=challenge：公開的現場挑戰（免 PIN，只能玩現場 3 題；核銷、數據仍需工作人員 PIN）
+const PUBLIC_BOOTH = MODE_PARAM === "challenge";
+const MODE = (MODE_PARAM === "booth" || PUBLIC_BOOTH) ? "booth" : "home";
 let S = {player:null, qs:[], opts:[], idx:0, answers:[], visited:{}, timer:null, left:0, pin:"", finished:false, lastSet:""};
 try { S.pin = sessionStorage.getItem("mmuhl_pin") || ""; } catch(e){}
 
@@ -391,7 +394,7 @@ function shell(inner, anim){
     ? `<a class="brand" href="index.html">← Health Library <span class="x">×</span> 飛資得</a>`
     : `<div class="brand">Health Library <span class="x">×</span> 飛資得</div>`;
   return `<header class="top">${brand}
-      <span class="tag ${MODE === "booth" ? "booth" : ""}">${MODE === "booth" ? "🎪 擺攤現場模式" : "🏠 在家模式"}</span>
+      <span class="tag ${MODE === "booth" ? "booth" : ""}">${PUBLIC_BOOTH ? "🎪 現場挑戰" : MODE === "booth" ? "🎪 擺攤現場模式" : "🏠 在家模式"}</span>
     </header>
     <main class="${anim === "none" ? "" : "screen"}">${inner}</main>
     <footer>主辦　馬偕醫學大學圖書館<br>協辦　飛資得醫學資訊股份有限公司<br>聯絡活動窗口　陳小姐　<a href="tel:0226582223,113" style="color:inherit">02-26582223 轉113</a></footer>
@@ -759,6 +762,7 @@ function pinExpired(e){
 }
 
 function boothMenu(){
+  if (PUBLIC_BOOTH) return boothStart();
   if (!S.pin) return boothPin();
   render(`
     <div class="hero orange">
@@ -788,7 +792,7 @@ function boothStart(){
       <input type="email" id="b_email" autocomplete="off" inputmode="email" placeholder="name@example.com" onkeydown="if(event.key==='Enter')boothGo()">
       <div class="err" id="b_err"></div>
       <button class="btn glow" onclick="boothGo()">開始計時！</button>
-      <button class="btn sec" onclick="boothMenu()">返回</button>
+      ${PUBLIC_BOOTH ? "" : `<button class="btn sec" onclick="boothMenu()">返回</button>`}
     </div>
   `);
   setTimeout(() => { const i = $("#b_name"); if (i) i.focus(); }, 50);
@@ -813,7 +817,7 @@ function boothResult(rec, results, timeUp){
       <h2>${timeUp ? "⏰ 時間到！" : "🎉 挑戰完成！"}</h2>
       <div class="score"><span id="scoreNum">0</span><small> / ${rec.total}</small></div>
       ${resultGrid(results)}
-      <div class="tip" style="text-align:left">📣 工作人員：請發放現場參加小禮物，並提醒同學掃描下方 QR code！</div>
+      ${PUBLIC_BOOTH ? "" : `<div class="tip" style="text-align:left">📣 工作人員：請發放現場參加小禮物，並提醒同學掃描下方 QR code！</div>`}
     </div>
     <div class="qrcard">
       <div class="qrhead">📸 拍下這個 QR code！</div>
@@ -822,8 +826,8 @@ function boothResult(rec, results, timeUp){
       <p class="qrurl">emilychen1212.github.io/2026mmu-healthlibrary</p>
     </div>
     <div id="sendState"></div>
-    <button class="btn glow" onclick="boothStart()">下一位</button>
-    <button class="btn sec" onclick="boothMenu()">回現場選單</button>
+    <button class="btn glow" onclick="boothStart()">${PUBLIC_BOOTH ? "再玩一次" : "下一位"}</button>
+    ${PUBLIC_BOOTH ? "" : `<button class="btn sec" onclick="boothMenu()">回現場選單</button>`}
   `);
   countUp($("#scoreNum"), rec.score);
 }

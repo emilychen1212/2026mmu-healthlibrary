@@ -781,33 +781,20 @@ function boothStart(){
   render(`
     <div class="card">
       <h2>現場挑戰</h2>
-      <p class="muted">留下姓名、科系、學號與 Email，方便統計參與人數。</p>
-      <label for="b_name">姓名 <span class="req">*</span></label>
-      <input type="text" id="b_name" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_dept').focus()}">
-      <label for="b_dept">科系 <span class="req">*</span></label>
-      <input type="text" id="b_dept" autocomplete="off" placeholder="例：醫學系" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_sid').focus()}">
+      <p class="muted">只需留學號，方便統計參與人數。</p>
       <label for="b_sid">學號 <span class="req">*</span></label>
-      <input type="text" id="b_sid" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();$('#b_email').focus()}">
-      <label for="b_email">Email <span class="req">*</span></label>
-      <input type="email" id="b_email" autocomplete="off" inputmode="email" placeholder="name@example.com" onkeydown="if(event.key==='Enter')boothGo()">
+      <input type="text" id="b_sid" autocapitalize="characters" autocomplete="off" onkeydown="if(event.key==='Enter')boothGo()">
       <div class="err" id="b_err"></div>
       <button class="btn glow" onclick="boothGo()">開始計時！</button>
       ${PUBLIC_BOOTH ? "" : `<button class="btn sec" onclick="boothMenu()">返回</button>`}
     </div>
   `);
-  setTimeout(() => { const i = $("#b_name"); if (i) i.focus(); }, 50);
+  setTimeout(() => { const i = $("#b_sid"); if (i) i.focus(); }, 50);
 }
 function boothGo(){
-  const name = $("#b_name").value.trim(), dept = $("#b_dept").value.trim();
   const sid = $("#b_sid").value.trim().toUpperCase();
-  const email = $("#b_email").value.trim();
-  const fail = msg => { const e = $("#b_err"); e.textContent = msg; restart(e, "shake"); };
-  if (!name) return fail("請輸入姓名");
-  if (!dept) return fail("請輸入科系");
-  if (!sid) return fail("請輸入學號");
-  if (!email) return fail("請輸入 Email");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Email 格式不正確");
-  S.player = {name, dept, sid, email, school:CONFIG.SCHOOL_DEFAULT};
+  if (!sid){ const e = $("#b_err"); e.textContent = "請輸入學號"; restart(e, "shake"); return; }
+  S.player = {sid, school:CONFIG.SCHOOL_DEFAULT};
   startGame(CONFIG.BOOTH_COUNT);
 }
 

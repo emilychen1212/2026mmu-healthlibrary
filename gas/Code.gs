@@ -22,6 +22,9 @@ const BOOTH_COUNT = 3;
 const BOOTH_COUNTS_OK = [3, 5];   // 現場模式接受的題數（12/2 由 5 題改 3 題，舊頁面仍可送出）
 const PASS_RATE = 0.8;
 
+// true = 活動已關閉，不再接受新成績（核銷、數據仍可用）；重新開放改成 false 並重新部署
+const CLOSED = true;
+
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 排除 0 O 1 I L
 const HEADERS = ['時間戳記', '模式', '姓名', '學校', '科系', '學號', 'Email', '答對數', '總題數',
                  '是否通過', '兌換碼', '抽到的題目ID', '點開原圖數', '是否已兌換', '兌換時間', '局ID'];
@@ -75,6 +78,7 @@ function setup() {
 /* ---------------- 動作 ---------------- */
 
 function submit_(r) {
+  if (CLOSED) throw new Error('ACTIVITY_CLOSED');
   const mode = r.mode === 'booth' ? 'booth' : 'home';
   const total = toInt_(r.total);
   const score = toInt_(r.score);

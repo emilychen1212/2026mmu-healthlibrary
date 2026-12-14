@@ -231,6 +231,7 @@
    設定區：上線前主要改這裡
    ========================================================= */
 const CONFIG = {
+  CLOSED: true,           // true = 活動已關閉，不能作答（工作人員仍可核銷、看數據）；重新開放改成 false，後端 gas/Code.gs 也要一起改
   GAS_URL: "https://script.google.com/macros/s/AKfycbwU-Zom5UvJfoxFC7QzMoTH8jNWovjr6pI6GOd7T5ZNjajDlgUjtDH0AHzVMUJUL0yH4w/exec", // GAS Web App 網址（.../exec）；空白 = 本機測試模式（資料存在這個瀏覽器的 localStorage）
   HOME_COUNT: 7,          // 在家模式每局題數
   BOOTH_COUNT: 3,         // 現場模式每局題數（後端 gas/Code.gs 的 BOOTH_COUNTS_OK 要包含此數）
@@ -431,6 +432,22 @@ function resultGrid(results){
 /* =========================================================
    在家模式
    ========================================================= */
+function closedPage(){
+  render(`
+    <div class="hero">
+      <span class="dot" style="width:96px;height:96px;right:-22px;top:-22px"></span>
+      <span class="dot" style="width:24px;height:24px;right:76px;top:62px;opacity:.6"></span>
+      <h1>活動已結束</h1>
+      <p>「圖鑑配對碰」已停止作答，謝謝大家的熱情參與！</p>
+    </div>
+    <div class="card">
+      <h2>得獎名單</h2>
+      <p class="muted">將由圖書館公告，並以 Email 通知得獎者。</p>
+    </div>
+    <a class="btn" style="text-decoration:none" href="index.html#shelf">📚 繼續逛逛 Health Library 書櫃</a>
+  `);
+}
+
 function homeIntro(){
   render(`
     <div class="hero">
@@ -772,7 +789,7 @@ function boothMenu(){
       <h1>現場 ${fmtLimit(CONFIG.BOOTH_SECONDS)}挑戰</h1>
       <p>${CONFIG.BOOTH_COUNT} 張圖・限時 ${fmtLimit(CONFIG.BOOTH_SECONDS)}・邊玩邊認識 Health Library</p>
     </div>
-    <button class="btn glow" onclick="boothStart()">🎮 開始現場挑戰</button>
+    ${CONFIG.CLOSED ? `<p class="muted center" style="margin:14px 0">活動已結束，現場挑戰已關閉</p>` : `<button class="btn glow" onclick="boothStart()">🎮 開始現場挑戰</button>`}
     <button class="btn navy" onclick="redeemPage()">🎁 兌換碼核銷</button>
     <button class="btn sec" onclick="boothStats()">📊 活動數據</button>
     <button class="logout" onclick="boothLogout()">登出工作人員</button>
@@ -890,8 +907,9 @@ async function boothStats(){
 }
 
 /* 進入點 */
-MODE === "booth" ? boothMenu() : homeIntro();
-Outbox.flush();
+if (CONFIG.CLOSED && (MODE === "home" || PUBLIC_BOOTH)) closedPage();
+else MODE === "booth" ? boothMenu() : homeIntro();
+if (!CONFIG.CLOSED) Outbox.flush();
 </script>
 </body>
 </html>

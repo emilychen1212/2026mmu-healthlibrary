@@ -88,6 +88,8 @@
   .btn-main:not([aria-disabled="true"]){animation:glow 2.2s ease-in-out infinite}
   .btn-main:hover{box-shadow:0 9px 0 var(--green-800),0 14px 28px rgba(0,0,0,.2)}
   .btn-main:active{box-shadow:0 2px 0 var(--green-800)}
+  .btn-main[aria-disabled="true"]{cursor:default}
+  .gift-booth[hidden]{display:none}
   .btn-ghost{border-color:rgba(255,255,255,.6);color:var(--white)}
   .btn-ghost:hover{background:rgba(255,255,255,.14)}
   .btn .arrow{display:inline-block;transition:transform .3s var(--spring)}
@@ -485,6 +487,7 @@
 <script>
   /* ===== 活動設定：上線前只需修改這裡 ===== */
   const CONFIG = {
+    closed: true,                    // true = 活動已關閉（停止作答）；要重新開放改成 false（game.html、gas/Code.gs 也要一起改）
     period: "2026/11/23（一）– 12/6（日）",
     start: "2026-11-23",             // 活動開始日（狀態標籤自動切換：即將開跑 → 進行中 → 已結束）
     end:   "2026-12-06",             // 活動最後一天
@@ -492,10 +495,15 @@
   };
   /* ======================================= */
   const today = new Date(), d0 = new Date(CONFIG.start + "T00:00:00+08:00"), d1 = new Date(CONFIG.end + "T23:59:59+08:00");
-  document.getElementById("statusText").textContent = today < d0 ? "活動即將開跑" : today > d1 ? "活動已結束" : "活動進行中";
+  document.getElementById("statusText").textContent = CONFIG.closed ? "活動已結束" : today < d0 ? "活動即將開跑" : today > d1 ? "活動已結束" : "活動進行中";
   if (CONFIG.period) document.getElementById("period").textContent = CONFIG.period;
   const fb = document.getElementById("formBtn");
-  if (CONFIG.formUrl) {
+  if (CONFIG.closed) {
+    fb.removeAttribute("href"); fb.setAttribute("role", "link"); fb.textContent = "活動已結束，感謝參與";
+    document.querySelector(".hero .lead").textContent = "活動已圓滿結束，謝謝大家的熱情參與！得獎名單將由圖書館公告，並以 Email 通知。Health Library 的書仍可繼續閱讀，歡迎隨時來逛逛！";
+    document.querySelector(".gift-total").innerHTML = "共 <b>20</b> 個名額，作答已截止";
+    document.querySelector(".gift-booth").hidden = true;
+  } else if (CONFIG.formUrl) {
     fb.href = CONFIG.formUrl;
     if (/^https?:/.test(CONFIG.formUrl)) { fb.target = "_blank"; fb.rel = "noopener"; }
     fb.removeAttribute("aria-disabled"); fb.innerHTML = '立即開始作答 <span class="arrow">→</span>';
